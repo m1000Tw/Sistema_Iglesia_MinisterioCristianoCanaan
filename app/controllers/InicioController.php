@@ -1,15 +1,16 @@
 <?php
-
+declare(strict_types=1);
 require_once __DIR__ . '/../models/Inicio.php';
 
 class InicioController
 {
     public function index(): void
     {
-        $modelo = new Inicio();
-
-        $resumen = $modelo->obtenerResumen();
-
-        require_once __DIR__ . '/../views/inicio/index.php';
+        $resumen = (new Inicio())->obtenerResumen();
+        mostrarVista('inicio/index', [
+            'titulo' => 'Panel principal',
+            'moduloActivo' => 'inicio',
+            'resumen' => $resumen,
+        ]);
     }
 }
