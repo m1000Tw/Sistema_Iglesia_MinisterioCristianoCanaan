@@ -18,7 +18,9 @@ class Inicio
             'miembros',
             'equipos',
             'eventos',
-            'asistencias'
+            'asistencias',
+            'familias',
+            'ministerios'
         ];
 
         if (!in_array($tabla, $tablasPermitidas, true)) {
@@ -42,7 +44,9 @@ class Inicio
             'miembros' => $this->contar('miembros'),
             'equipos' => $this->contar('equipos'),
             'eventos' => $this->contar('eventos'),
-            'asistencias' => $this->contar('asistencias')
+            'asistencias' => $this->contar('asistencias'),
+            'familias' => $this->contar('familias'),
+            'ministerios' => $this->contar('ministerios')
         ];
     }
 }
