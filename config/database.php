@@ -21,6 +21,7 @@ class Database
                 PDO::ERRMODE_EXCEPTION
             );
 
+            $conexion->exec("SET time_zone = '-06:00'");
             return $conexion;
 
         } catch (PDOException $e) {
