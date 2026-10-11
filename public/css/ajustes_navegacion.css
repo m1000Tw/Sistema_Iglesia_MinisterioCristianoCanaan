@@ -1,0 +1,9 @@
+/* Iconos del menú. Hoja independiente: no altera los estilos personalizados del panel principal. */
+.nav-link .nav-emoji{display:inline-flex;flex:0 0 25px;width:25px;align-items:center;justify-content:center;font-size:18px;line-height:1.25;font-weight:400;white-space:nowrap}
+.brand-icon{font-size:21px}
+.nav-link:focus-visible,.pill:focus-visible{outline:2px solid #83d7ef;outline-offset:2px}
+.avisos-badge{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;border-radius:11px;background:#1b8d64;color:white;font-weight:800;font-size:10px;padding:0 5px;margin-left:5px}
+.counter[data-avisos]{background:#4f9cb2;color:#fff;font-size:10px;min-width:17px;display:inline-block;text-align:center;border-radius:10px;padding:1px 5px;margin-left:4px}
+[data-avisos][hidden]{display:none!important}
+.pill{display:inline-flex;align-items:center;gap:3px}
+@media(max-width:660px){.nav-link .nav-emoji{flex-basis:22px;width:22px;font-size:16px}}
