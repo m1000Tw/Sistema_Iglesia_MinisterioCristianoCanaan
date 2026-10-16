@@ -9,7 +9,7 @@ $alerta = verMensaje();
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><?= e($titulo) ?> | Sistema Iglesia</title>
-  <link rel="stylesheet" href="css/estilos.css?v=7">
+  <link rel="stylesheet" href="css/estilos.css?v=8">
   <link rel="stylesheet" href="css/ajustes_navegacion.css?v=1">
 </head>
 <body>
@@ -29,6 +29,7 @@ $alerta = verMensaje();
     <nav>
       <a class="nav-link <?= $moduloActivo==='inventario'?'activo':'' ?>" href="<?=e(ruta('inventario'))?>"><span class="nav-emoji" aria-hidden="true">🎙️</span> <span>Inventario</span></a>
       <a class="nav-link <?= $moduloActivo==='prestamos'?'activo':'' ?>" href="<?=e(ruta('prestamos'))?>"><span class="nav-emoji" aria-hidden="true">🔄</span> <span>Préstamos</span></a>
+      <a class="nav-link <?= $moduloActivo==='mantenimientos'?'activo':'' ?>" href="<?=e(ruta('mantenimientos'))?>"><span class="nav-emoji" aria-hidden="true">🛠️</span> <span>Mantenimiento</span></a>
       <a class="nav-link <?= $moduloActivo==='reportes'?'activo':'' ?>" href="<?=e(ruta('reportes'))?>"><span class="nav-emoji" aria-hidden="true">📊</span> <span>Reportes</span></a>
       <a class="nav-link <?= $moduloActivo==='eventos'?'activo':'' ?>" href="<?=e(ruta('eventos'))?>"><span class="nav-emoji" aria-hidden="true">📅</span> <span>Eventos</span></a>
       <a class="nav-link <?= $moduloActivo==='notificaciones'?'activo':'' ?>" href="<?=e(ruta('notificaciones'))?>"><span class="nav-emoji" aria-hidden="true">🔔</span> <span>Notificaciones <b class="counter" data-avisos hidden></b></span></a>

@@ -15,6 +15,7 @@
     <a href="<?= e(ruta('ministerios')) ?>"><strong>Gestión de ministerios</strong><span>Administrar ministerios y responsables.</span></a>
     <a href="<?= e(ruta('inventario')) ?>"><strong>Inventario</strong><span>Control de artículos y existencias disponibles.</span></a>
     <a href="<?= e(ruta('prestamos')) ?>"><strong>Préstamos</strong><span>Registrar entregas y devoluciones con comprobante firmado.</span></a>
+    <a href="<?= e(ruta('mantenimientos')) ?>"><strong>Mantenimiento</strong><span>Registrar reparaciones y devolver equipos a disponibilidad.</span></a>
     <a href="<?= e(ruta('reportes')) ?>"><strong>Reportes</strong><span>Salidas de inventario y control por fechas.</span></a>
     <a href="<?= e(ruta('eventos')) ?>"><strong>Eventos</strong><span>Agenda de actividades y recordatorios.</span></a>
     <a href="<?= e(ruta('notificaciones')) ?>"><strong>Notificaciones</strong><span>Avisos compartidos por nuevas actividades.</span></a>

@@ -1,0 +1,11 @@
+<div class="page-heading"><div><div class="eyebrow">CONTROL DE MANTENIMIENTO</div><h1>Registrar mantenimiento</h1><p>Las unidades seleccionadas quedarán reservadas mientras estén en reparación o revisión.</p></div><a class="btn" href="<?=e(ruta('mantenimientos'))?>">Volver</a></div>
+<section class="panel form-card"><form method="post" action="<?=e(ruta('mantenimientos','guardar'))?>"><input type="hidden" name="csrf" value="<?=e(tokenCsrf())?>"><div class="form-grid">
+<div class="form-field col-2"><label>Equipo *</label><select class="select" name="id_equipo" required><option value="">Seleccione artículo</option><?php foreach ($equipos as $f): ?><option value="<?=(int)$f['id_equipo']?>" <?= (int)$f['id_equipo']===$equipoElegido?'selected':'' ?> <?= (int)$f['libre']<=0?'disabled':'' ?>><?=e($f['nombre'])?> (<?=e($f['codigo_interno']??'sin código')?>) — <?=(int)$f['libre']?> unidades sin asignar</option><?php endforeach; ?></select></div>
+<div class="form-field"><label>Cantidad de unidades *</label><input class="input" type="number" min="1" max="1000000" name="cantidad" value="1" required></div>
+<div class="form-field"><label>Tipo de mantenimiento *</label><select class="select" name="tipo" required><option value="Correctivo">Correctivo</option><option value="Preventivo">Preventivo</option><option value="Revisión">Revisión</option></select></div>
+<div class="form-field"><label>Fecha de inicio *</label><input class="input" type="date" name="fecha_mantenimiento" value="<?=e(date('Y-m-d'))?>" required></div>
+<div class="form-field"><label>Próximo mantenimiento (opcional)</label><input class="input" type="date" name="proximo_mantenimiento"></div>
+<div class="form-field"><label>Responsable</label><input class="input" name="responsable" maxlength="150" placeholder="Nombre del técnico o encargado"></div>
+<div class="form-field"><label>Costo (USD)</label><input class="input" name="costo" type="number" min="0" max="99999999.99" step="0.01" value="0.00"></div>
+<div class="form-field col-2"><label>Descripción del problema / trabajo</label><textarea class="input" name="descripcion" rows="3" maxlength="4000"></textarea></div>
+</div><div class="form-actions"><a class="btn" href="<?=e(ruta('mantenimientos'))?>">Cancelar</a><button class="btn btn-primary">Registrar mantenimiento</button></div></form></section>
