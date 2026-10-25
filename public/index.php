@@ -6,8 +6,8 @@ require_once __DIR__ . '/../app/support/Seguridad.php';
 $modulo=(string)($_GET['modulo']??'inicio');
 $esPost=($_SERVER['REQUEST_METHOD']==='POST');
 $accion=(string)($esPost?($_POST['accion']??($_GET['accion']??'')):($_GET['accion']??'index'));
-$permitidasGet=['index','nuevo','editar','login','instalar','comprobante','feed'];
-$permitidasPost=['guardar','eliminar','devolver','categoria','crearadmin','entrar','salir','leer'];
+$permitidasGet=['index','nuevo','editar','login','instalar','comprobante','feed','asistencia','lista','nuevoGrupo','editarGrupo'];
+$permitidasPost=['guardar','eliminar','devolver','categoria','finalizar','crearadmin','entrar','salir','leer','guardarGrupo','guardarAsistencia'];
 if(!in_array($accion,$esPost?$permitidasPost:$permitidasGet,true)){http_response_code(404);exit('Acción desconocida.');}
 try {
  if($modulo==='auth') {
@@ -24,6 +24,7 @@ try {
   'ministerios'=>['CatalogoController','CatalogoController.php'],
   'inventario'=>['InventarioController','InventarioController.php'],
   'prestamos'=>['PrestamoController','PrestamoController.php'],
+  'mantenimientos'=>['MantenimientoController','MantenimientoController.php'],
   'reportes'=>['ReporteController','ReporteController.php'],
   'eventos'=>['EventoController','EventoController.php'],
   'notificaciones'=>['NotificacionController','NotificacionController.php'],
@@ -31,22 +32,22 @@ try {
  ];
  if(!isset($clases[$modulo]))throw new RuntimeException('Módulo inválido');
  if($esPost) {
-  $accionesEscritura=['guardar','eliminar','devolver','categoria'];
+  $accionesEscritura=['guardar','eliminar','devolver','categoria','finalizar','guardarGrupo','guardarAsistencia'];
   if(in_array($accion,$accionesEscritura,true))Seguridad::gestionar();
- }elseif(in_array($accion,['nuevo','editar'],true) && $modulo!=='notificaciones'){Seguridad::gestionar();}
+ }elseif(in_array($accion,['nuevo','editar','nuevoGrupo','editarGrupo'],true) && $modulo!=='notificaciones'){Seguridad::gestionar();}
  if($modulo==='inicio'&&($accion!=='index'||$esPost))throw new RuntimeException('Acción inválida');
  if($modulo==='reportes'&&$accion!=='index')throw new RuntimeException('Acción inválida');
  if($modulo==='notificaciones'&&!in_array($accion,['index','feed','leer'],true))throw new RuntimeException('Acción inválida');
- if($modulo==='eventos'&&!in_array($accion,['index','nuevo','editar','guardar'],true))throw new RuntimeException('Acción inválida');
+ if($modulo==='eventos'&&!in_array($accion,['index','nuevo','editar','guardar','asistencia','lista','nuevoGrupo','editarGrupo','guardarGrupo','guardarAsistencia'],true))throw new RuntimeException('Acción inválida');
  if($modulo==='prestamos'&&!in_array($accion,['index','nuevo','guardar','devolver','comprobante'],true))throw new RuntimeException('Acción inválida');
  if($modulo==='inventario'&&!in_array($accion,['index','nuevo','editar','guardar','eliminar','categoria'],true))throw new RuntimeException('Acción inválida');
+ if($modulo==='mantenimientos'&&!in_array($accion,['index','nuevo','guardar','finalizar'],true))throw new RuntimeException('Acción inválida');
  if($modulo==='usuarios'&&!in_array($accion,['index','nuevo','editar','guardar'],true))throw new RuntimeException('Acción inválida');
  if(in_array($modulo,['miembros','familias','ministerios'],true)&&!in_array($accion,['index','nuevo','editar','guardar','eliminar'],true))throw new RuntimeException('Acción inválida');
  require_once __DIR__.'/../app/controllers/'.$clases[$modulo][1];
  $controlador=($modulo==='familias'||$modulo==='ministerios')?new CatalogoController($modulo):new $clases[$modulo][0]();
  $controlador->$accion();
  } catch (PDOException $e) {
-  // PDOException hereda de RuntimeException: capturarla primero impide mostrar un 404 falso.
   error_log('[Sistema Iglesia] Error SQL en ' . $modulo . '/' . $accion . ': ' . $e->getMessage());
   http_response_code(500);
   echo '<!doctype html><html lang="es"><meta charset="utf-8"><title>Error de base de datos</title>';
