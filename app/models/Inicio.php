@@ -1,5 +1,6 @@
 <?php
 
+declare(strict_types=1);
 require_once __DIR__ . '/../../config/database.php';
 
 class Inicio
@@ -10,6 +11,13 @@ class Inicio
     {
         $database = new Database();
         $this->db = $database->conectar();
+    }
+
+    private function tablaExiste(string $tabla): bool
+    {
+        $stmt = $this->db->prepare('SHOW TABLES LIKE ?');
+        $stmt->execute([$tabla]);
+        return (bool) $stmt->fetchColumn();
     }
 
     private function contar(string $tabla): int
@@ -23,14 +31,11 @@ class Inicio
             'ministerios'
         ];
 
-        if (!in_array($tabla, $tablasPermitidas, true)) {
+        if (!in_array($tabla, $tablasPermitidas, true) || !$this->tablaExiste($tabla)) {
             return 0;
         }
 
-        $consulta = $this->db->query(
-            "SELECT COUNT(*) AS total FROM {$tabla}"
-        );
-
+        $consulta = $this->db->query("SELECT COUNT(*) AS total FROM {$tabla}");
         return (int) $consulta->fetchColumn();
     }
 
