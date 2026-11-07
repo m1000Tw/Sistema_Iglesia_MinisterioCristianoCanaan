@@ -11,6 +11,7 @@ $alerta = verMensaje();
   <title><?= e($titulo) ?> | Sistema Iglesia</title>
   <link rel="stylesheet" href="css/estilos.css?v=20261025-4">
   <link rel="stylesheet" href="css/ajustes_navegacion.css?v=1">
+  <?php if ($moduloActivo === 'reportes'): ?><link rel="stylesheet" href="css/reportes.css?v=20261107"><?php endif; ?>
   </head>
 <body>
 <div class="app">

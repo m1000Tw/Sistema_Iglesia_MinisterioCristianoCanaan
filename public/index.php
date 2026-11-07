@@ -6,7 +6,7 @@ require_once __DIR__ . '/../app/support/Seguridad.php';
 $modulo=(string)($_GET['modulo']??'inicio');
 $esPost=($_SERVER['REQUEST_METHOD']==='POST');
 $accion=(string)($esPost?($_POST['accion']??($_GET['accion']??'')):($_GET['accion']??'index'));
-$permitidasGet=['index','nuevo','editar','login','instalar','comprobante','feed','asistencia','lista','nuevoGrupo','editarGrupo'];
+$permitidasGet=['index','nuevo','editar','login','instalar','comprobante','feed','asistencia','lista','nuevoGrupo','editarGrupo','exportar'];
 $permitidasPost=['guardar','eliminar','devolver','categoria','finalizar','crearadmin','entrar','salir','leer','guardarGrupo','guardarAsistencia'];
 if(!in_array($accion,$esPost?$permitidasPost:$permitidasGet,true)){http_response_code(404);exit('Acción desconocida.');}
 try {
@@ -36,7 +36,7 @@ try {
   if(in_array($accion,$accionesEscritura,true))Seguridad::gestionar();
  }elseif(in_array($accion,['nuevo','editar','nuevoGrupo','editarGrupo'],true) && $modulo!=='notificaciones'){Seguridad::gestionar();}
  if($modulo==='inicio'&&($accion!=='index'||$esPost))throw new RuntimeException('Acción inválida');
- if($modulo==='reportes'&&$accion!=='index')throw new RuntimeException('Acción inválida');
+ if($modulo==='reportes'&&($esPost||!in_array($accion,['index','exportar'],true)))throw new RuntimeException('Acción inválida');
  if($modulo==='notificaciones'&&!in_array($accion,['index','feed','leer'],true))throw new RuntimeException('Acción inválida');
  if($modulo==='eventos'&&!in_array($accion,['index','nuevo','editar','guardar','asistencia','lista','nuevoGrupo','editarGrupo','guardarGrupo','guardarAsistencia'],true))throw new RuntimeException('Acción inválida');
  if($modulo==='prestamos'&&!in_array($accion,['index','nuevo','guardar','devolver','comprobante'],true))throw new RuntimeException('Acción inválida');

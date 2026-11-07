@@ -1,0 +1,48 @@
+== PRUEBAS UNITARIAS ==
+[OK] Acepta período anual válido
+[OK] Acepta fecha bisiesta
+[OK] Rechaza período inválido ["2026-02-30","2026-04-01"]
+[OK] Rechaza período inválido ["2026-12-31","2026-01-01"]
+[OK] Rechaza período inválido ["2026-01-01","2031-01-01"]
+[OK] Rechaza período inválido ["2026-1-1","2026-12-01"]
+[OK] Rechaza período inválido ["","2026-11-07"]
+[OK] Tasa de asistencia 3/4
+[OK] División entre cero protegida
+[OK] Crecimiento positivo
+[OK] Decrecimiento negativo
+[OK] No inventa porcentaje sin base previa
+[OK] Cálculo de inventario disponible
+[OK] Inactivos no están disponibles
+[OK] Stock no puede ser negativo
+[OK] Rechaza tipo de informe no autorizado
+[OK] Excel contiene cabecera ZIP válida
+[OK] Excel contiene hoja de cálculo
+[OK] Excel escapa caracteres XML especiales
+[OK] Excel trata fórmula externa como texto
+[OK] No ejecuta fórmula incluida en texto
+[OK] PDF real con cabecera correcta
+[OK] PDF contiene referencia final válida
+[OK] PDF escapa paréntesis
+[OK] Exportación PDF pagina 115 filas
+[OK] Exportación XLSX admite muchos registros
+Rendimiento: Excel de 115 filas generado en 0.0002 segundos.
+
+== INTEGRACIÓN DE MODELO CON PDO SIMULADO ==
+[OK] Agrega totales de asistencia
+[OK] Calcula tasa y evita error de negocio
+[OK] Incluye meses sin movimientos
+[OK] Ordena meses y completa huecos
+[OK] No inventa asistencias de meses sin eventos
+[OK] Integra préstamo y mantenimiento en inventario
+[OK] Obtiene miembros por segmentación
+[OK] Cuenta las altas mensuales
+[OK] Mantiene historial de préstamos
+[OK] Cada consulta SQL enlazada en modelo
+[OK] Vista web presenta ambos reportes
+[OK] Vista web presenta demografía
+[OK] Enlaces de descarga están integrados
+[OK] Vista de reportes no contiene CSS embebido
+
+[NO EJECUTADA] Integración MySQL real: ejecutar con --mysql en XAMPP.
+
+RESULTADO: 40 correctas, 0 fallidas.
