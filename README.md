@@ -1,95 +1,265 @@
-# Sistema Iglesia — Gestión integral en PHP / MySQL
 
-Proyecto de Servicio Social del Ministerio Cristiano Canaán. Conserva **Miembros, Familias y Ministerios** de Semana 5 y agrega:
+# Sistema Iglesia — Gestión Integral
 
-- **Inventario**: artículos, categorías, existencias, búsqueda y desactivación sin perder historial.
-- **Préstamos**: control de salidas, responsable miembro, cantidades disponibles, vencimiento previsto y devoluciones.
-- **Reportes**: filtro por fechas y comprobante imprimible con cuatro espacios de firmas.
-- **Usuarios**: autenticación con contraseña hasheada y roles ADMIN, GESTOR, LECTOR.
-- **Eventos**: programación compartida; avisos individuales cuando se crea o modifica un evento.
-- **Notificaciones internas**: consulta cada 30 segundos con la aplicación abierta y recordatorio en las 24 h previas al evento.
+Sistema web desarrollado para el **Ministerio Cristiano Canaán**, como parte del proyecto de Servicio Social. Su propósito es facilitar la administración de miembros, familias, ministerios, grupos de crecimiento, eventos, inventario y actividades de la iglesia mediante una plataforma centralizada.
 
-## Instalación en XAMPP
+## Descripción del proyecto
 
-1. Detener trabajo en la carpeta antigua. Haz respaldo de `C:\xampp\htdocs\Sistema_Iglesia` y de `iglesia_db` en phpMyAdmin.
-2. Copiar este proyecto a `C:\xampp\htdocs\Sistema_Iglesia` (debe contener `public/index.php`).
-3. Con Apache y MySQL encendidos, visitar `http://localhost/phpmyadmin/`.
-4. Seleccionar **la base existente `iglesia_db`**, pestaña **Importar**. Importar **SOLO** `database/actualizacion_modulos.sql` una única vez. NO importes de nuevo `iglesia_db.sql` si ya tienes tus 11 tablas.
-5. Abrir `http://localhost/Sistema_Iglesia/public/` y crear la primera cuenta ADMIN con contraseña de mínimo 10 caracteres. La creación inicial se desactiva después.
-6. Crear familias / miembros; inventariar artículos; registrar préstamos y probar comprobantes y devoluciones. Crear otros usuarios en el apartado Usuarios.
+El Sistema Iglesia permite gestionar la información administrativa y operativa de la congregación desde una interfaz web. Integra diferentes módulos que facilitan el registro, seguimiento y consulta de información, ayudando a mantener un mejor control de las actividades y recursos de la iglesia.
 
-## Roles
+El sistema cuenta con autenticación de usuarios, control de acceso según roles y una base de datos centralizada en MySQL.
 
-- **ADMIN**: gestión completa, usuarios y permisos.
-- **GESTOR**: registro y actualización de miembros, inventario, préstamos y eventos; no puede gestionar usuarios.
-- **LECTOR**: consulta de información, reportes y avisos, sin edición.
+## Funcionalidades principales
 
-## Notificaciones y limitaciones
+### 1. Gestión de miembros
+- Registro de nuevos miembros.
+- Consulta y actualización de información.
+- Administración de datos personales y de contacto.
+- Asociación de miembros con familias.
+- Control del estado de los registros.
 
-La notificación es **dentro del sistema**, no WhatsApp, SMS, correo ni push. Cada usuario activo recibe un aviso al crear/editar un evento; mientras el sistema está abierto, el contador se revisa cada 30 segundos. Los recordatorios se generan cuando al menos un usuario consulta los avisos durante las 24 h anteriores al evento (o al ingresar y abrir el panel); no se ejecutan en segundo plano cuando el servidor no recibe visitas. Para recordatorios autónomos haría falta un programador de tareas (Windows Task Scheduler o cron) y, para alertas fuera de la web, un proveedor de correo/push.
+### 2. Gestión de familias
+- Registro y administración de familias.
+- Asociación de miembros a sus respectivas familias.
+- Consulta de integrantes y composición familiar.
 
-El comprobante se abre en otra pestaña y se puede imprimir o guardar como PDF usando el navegador. Las firmas se recogen manualmente; **no es un sistema de firma electrónica**.
+### 3. Gestión de ministerios
+- Creación y administración de ministerios.
+- Asignación de miembros a ministerios.
+- Consulta de integrantes y participación.
 
-Se usa la zona horaria de El Salvador para los recordatorios. No habilitar en Internet sin configurar HTTPS, políticas de acceso, respaldo, seguridad del servidor y gestión adecuada de datos personales.
+### 4. Grupos de crecimiento
+- Administración de grupos pequeños.
+- Registro de integrantes.
+- Asignación de responsables.
+- Seguimiento de reportes mensuales de crecimiento.
+- Registro de información relacionada con el desarrollo de los grupos.
 
-**Importante**: El SQL de actualización se ejecuta una sola vez (contiene `ALTER TABLE`). Si ya se ejecutó, no volver a importarlo. No se incluyen datos reales ni contraseñas predeterminadas.
+### 5. Gestión de eventos
+- Registro y administración de eventos generales.
+- Consulta de actividades programadas.
+- Control de información de los eventos.
+- Registro de asistencia relacionado con las actividades.
 
-## Actualización de Semana 6 · Mantenimiento
+### 6. Control de asistencia
+- Registro de asistencia de miembros.
+- Registro de visitantes.
+- Consulta de registros de asistencia.
+- Seguimiento de participación en actividades.
 
-El módulo de Mantenimiento permite apartar cantidades de equipos para reparación sin afectar préstamos anteriores. Al finalizar un mantenimiento, se liberan automáticamente las unidades. Las existencias se calculan como cantidad total menos préstamos activos y mantenimientos «En proceso». El estado manual «Mantenimiento» de un artículo impide prestar todo el lote aunque haya unidades libres.
+### 7. Gestión de inventario
+- Registro y administración de equipos y artículos.
+- Organización mediante categorías.
+- Consulta de existencias.
+- Búsqueda de artículos.
+- Desactivación de registros sin perder su historial.
 
-**Migración para instalaciones que ya existen:** haz respaldo, reemplaza los archivos de esta versión e importa **solo una vez** `database/semana6_mantenimiento.sql` en `iglesia_db`. Se añaden `mantenimientos.cantidad` y `mantenimientos.fecha_finalizacion`; no se borran tablas ni registros. Si ya ejecutaste el SQL de módulos de semana 5, no lo repitas. Abre la aplicación en `http://localhost/Sistema_Iglesia/public/`.
+### 8. Préstamos de equipos
+- Administración de asignaciones y préstamos de equipos.
+- Registro de información relacionada con los responsables.
+- Seguimiento de los equipos asignados.
+- Control de los registros de préstamos.
 
-Consulta `SEMANA_6_GUIA_Y_PRUEBAS.md` para las instrucciones detalladas y la matriz de pruebas manuales. **Las pruebas reales deben ejecutarse en tu entorno XAMPP**, después de aplicar la migración.
+### 9. Mantenimiento de equipos
+- Registro de mantenimientos.
+- Seguimiento del historial de mantenimiento.
+- Consulta de información de los equipos.
+- Control de las actividades de mantenimiento realizadas.
 
-## Actualización conjunta · Semana 8 + Semana 9 (noviembre 2026)
+### 10. Reportes
+- Consulta de información administrativa.
+- Seguimiento de reportes de crecimiento.
+- Visualización de información relacionada con grupos y actividades.
+- Consulta de registros para facilitar el seguimiento de las labores de la iglesia.
 
-**Semana 8:** el módulo **Reportes** ahora cuenta con estadísticas de asistencia y crecimiento mensual, estado del inventario, demografía de miembros y conservación del historial de préstamos. Todos incluyen descargas **PDF y Excel `.xlsx`** sin nuevas dependencias. Las estadísticas aprovechan las tablas existentes; no requieren SQL nuevo.
+### 11. Usuarios y roles
+- Administración de cuentas de usuario.
+- Inicio y cierre de sesión.
+- Control de acceso según el rol asignado.
+- Restricción de funcionalidades de acuerdo con los permisos correspondientes.
 
-**Semana 9:** se agregó `tests/ejecutar.php` para pruebas de validación, lógica de negocio, generación de PDF/Excel, integración simulada y verificaciones de solo lectura contra MySQL real. Para ejecutar la primera batería:
+### 12. Notificaciones internas
+- Registro de notificaciones dentro del sistema.
+- Consulta de avisos y comunicaciones internas.
 
-```bat
-C:\xampp\php\php.exe tests\ejecutar.php
+## Tecnologías utilizadas
+
+| Tecnología | Uso |
+|---|---|
+| PHP | Desarrollo de la lógica del sistema y procesamiento del servidor. |
+| MySQL / MariaDB | Administración y almacenamiento de la información. |
+| HTML5 | Estructura de las interfaces. |
+| CSS3 | Diseño y presentación visual. |
+| JavaScript | Interactividad y funcionalidades del lado del cliente. |
+| Bootstrap | Componentes y diseño de interfaces. |
+| Apache | Servidor web para ejecutar la aplicación. |
+
+## Requisitos del sistema
+
+Para ejecutar el proyecto localmente se recomienda contar con:
+
+- PHP 8.0 o superior.
+- MySQL 5.7 o superior / MariaDB.
+- Apache.
+- Navegador web actualizado.
+- XAMPP, WAMP o un entorno equivalente.
+
+## Instalación y configuración
+
+### 1. Descargar el proyecto
+
+Clonar el repositorio:
+
+```bash
+git clone URL_DEL_REPOSITORIO
 ```
 
-Con MySQL encendido y la base actualizada (Semana 7 incluida):
+O descargar el proyecto como archivo ZIP desde GitHub y extraerlo en el directorio del servidor local.
 
-```bat
-C:\xampp\php\php.exe tests\ejecutar.php --mysql
+Por ejemplo, utilizando XAMPP:
+
+```text
+C:\xampp\htdocs\Sistema_Iglesia
 ```
 
-**Ver `SEMANA_8_9_GUIA_Y_PRUEBAS.md`** para la guía, las rutas y la matriz de pruebas. **No reimportar `database/iglesia_db.sql`:** ese archivo es un `ALTER TABLE` anterior de mantenimiento, no un esquema completo. Algunas referencias históricas de este README (`actualizacion_modulos.sql`, `semana6_mantenimiento.sql`) se conservaron como notas de versiones anteriores, pero esos archivos NO están incluidos en este ZIP; conserva tu base real y sus respaldos antes de actualizar archivos.
+### 2. Crear la base de datos
 
-**Requisitos:** PHP 8.1+ con PDO MySQL, MySQL/MariaDB, Apache y las tablas originales de semanas 5, 6 y 7. Para instalar esta versión, respalda la carpeta y la BD, sustituye los archivos del código y visita `http://localhost/Sistema_Iglesia/public/`.
+1. Iniciar Apache y MySQL desde XAMPP.
+2. Abrir phpMyAdmin:
 
+   `http://localhost/phpmyadmin`
 
-## Semana 9: asistencia de visitantes (migración obligatoria)
+3. Crear una base de datos con el nombre:
 
-1. Respaldar `iglesia_db` antes de realizar cambios.
-2. En phpMyAdmin, seleccionar **iglesia_db** e importar `database/SEMANA9_VISITANTES.sql` **una sola vez**. El script utiliza `CREATE TABLE IF NOT EXISTS` y no elimina información.
-3. Copiar todos los archivos del sistema actualizado a `C:\xampp\htdocs\Sistema_Iglesia\` (mantener `config/database.php` propio si tiene parámetros locales).
-4. Desde **Asistencia > Pasar lista > Registrar visitantes**, agregar una persona nueva o seleccionar una que regresó; guardar sus presentes y ausentes igual que los miembros.
-5. Verificar **Ver lista**, **Descargar PDF**, **Descargar Excel**, **Reportes > Asistencia** y el panel Inicio.
+   `iglesia_db`
 
-Reglas: `visitantes` es un catálogo **independiente** de `miembros`; `asistencias_visitantes` guarda presencia o ausencia por evento. Las consultas y contadores de asistencia total incluyen ambos tipos sin aumentar el padrón de miembros. Un índice único evita inscribir dos veces a un mismo visitante en un evento. Registro de datos de contacto opcional; al registrar un visitante se marca presente, posteriormente puede cambiarse a ausente desde asistencia.
+4. Seleccionar la base de datos creada.
+5. Ingresar a la pestaña **Importar**.
+6. Seleccionar el archivo:
 
-### Casos de prueba
+   `database/iglesia_db.sql`
 
-- Crear un visitante sin teléfono y comprobar que no se convierte en miembro.
-- Agregar al mismo visitante a un segundo evento y comprobar su historial en ambos.
-- Comprobar que el mismo visitante no se registra dos veces en un solo evento.
-- Enviar nombres vacíos o teléfono inválido; comprobar que no se inserta nada.
-- Marcar un visitante como ausente; guardar, recargar y verificar contadores y PDF/Excel.
-- Comparar las cifras de Reportes (presentes, ausentes y visitantes) con las de cada evento.
-- Revisar el comportamiento con 100 o 500 participantes y registrar tiempos reales sin asumir resultados.
+7. Ejecutar la importación.
 
+El archivo `iglesia_db.sql` contiene el respaldo de la estructura y los registros de la base de datos necesarios para la instalación inicial.
 
-## Actualización de asistencia: pestañas y edad de visitantes (noviembre 2026)
+**Importante:** Para una instalación nueva, únicamente se debe importar este respaldo. No es necesario ejecutar archivos SQL adicionales de migración.
 
-- El acceso **Asistencia → Pasar lista** ofrece dos pestañas visibles arriba: **Miembros** y **Visitantes**.
-- Miembros mantiene su lista con casillas y observaciones.
-- Visitantes muestra tres filas vacías para captura rápida de **nombres**, **apellidos**, **edad**, **teléfono opcional** y **observación opcional**. Se pueden agregar más filas, registrar varias personas en una sola operación y reutilizar visitantes recurrentes.
-- Si las tablas `visitantes` ya existen en la base de datos, importa solamente `database/SEMANA9_ACTUALIZACION_EDAD.sql`. En instalaciones nuevas, `database/SEMANA9_VISITANTES.sql` ya añade el campo de edad.
-- Edad de visitantes se guarda como entero de 0 a 120 años; los registros anteriores permanecen con edad NULL.
-- La lista imprimible, PDF y Excel muestran la columna **Edad**. Las exportaciones siguen incluyendo la imagen del evento cuando exista.
-- Comprobaciones CLI: `php tests/ejecutar.php` y `php tests/prueba_edad_visitantes.php`.
+### 3. Configurar la conexión a la base de datos
+
+Abrir el archivo:
+
+```text
+config/database.php
+```
+
+Configurar los datos de conexión de acuerdo con el entorno local:
+
+```php
+$host = "localhost";
+$dbname = "iglesia_db";
+$username = "root";
+$password = "";
+```
+
+Los valores anteriores son un ejemplo para una instalación habitual de XAMPP. Se deben ajustar si el entorno utiliza otras credenciales.
+
+### 4. Ejecutar el sistema
+
+Abrir el navegador y acceder a:
+
+```text
+http://localhost/Sistema_Iglesia/public/
+```
+
+Desde esta dirección se podrá acceder a la aplicación.
+
+## Estructura general del proyecto
+
+```text
+Sistema_Iglesia/
+│
+├── config/
+│   └── database.php
+│
+├── database/
+│   └── iglesia_db.sql
+│
+├── public/
+│   ├── css/
+│   ├── js/
+│   ├── img/
+│   └── index.php
+│
+├── app/
+│   ├── controllers/
+│   ├── models/
+│   └── views/
+│
+├── README.md
+└── ...
+```
+
+La estructura anterior representa la organización general del proyecto. Los directorios y archivos adicionales corresponden a los diferentes módulos y componentes de la aplicación.
+
+## Base de datos
+
+El sistema utiliza MySQL/MariaDB para almacenar y relacionar la información.
+
+El respaldo incluido contempla las siguientes tablas:
+
+- `usuarios`
+- `miembros`
+- `familias`
+- `ministerios`
+- `miembro_ministerio`
+- `grupos_pequenos`
+- `grupo_miembro`
+- `reportes_crecimiento`
+- `eventos`
+- `asistencias`
+- `visitantes`
+- `asistencias_visitantes`
+- `equipos`
+- `categorias_equipos`
+- `asignaciones_equipos`
+- `mantenimientos`
+- `notificaciones`
+
+El archivo SQL se encuentra en:
+
+```text
+database/iglesia_db.sql
+```
+
+## Seguridad
+
+El sistema contempla mecanismos de autenticación y control de acceso por roles para proteger las funcionalidades administrativas.
+
+Se recomienda:
+
+- Utilizar contraseñas seguras.
+- No publicar credenciales de conexión.
+- Configurar correctamente los permisos de cada usuario.
+- Mantener respaldos periódicos de la base de datos.
+- No utilizar datos personales reales en entornos públicos de demostración.
+
+## Consideraciones para la entrega
+
+Este repositorio corresponde al proyecto desarrollado para el Ministerio Cristiano Canaán.
+
+Para una publicación pública en GitHub, se recomienda utilizar una copia anonimizada de la base de datos, evitando exponer información personal de miembros, visitantes y usuarios. El respaldo original debe conservarse en un lugar privado y seguro.
+
+## Autoría
+
+**Proyecto:** Sistema Iglesia — Gestión Integral  
+**Institución beneficiaria:** Ministerio Cristiano Canaán  
+**Modalidad:** Proyecto de Servicio Social ESIT
+**Desarrollo:** Proyecto académico colaborativo
+
+---
+
+<p align="center">
+  <strong>Sistema Iglesia</strong><br>
+  Ministerio Cristiano Canaán
+</p>
