@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 require_once __DIR__ . '/../support/Seguridad.php';
+require_once __DIR__ . '/Visitante.php';
 
 class Agenda {
     public PDO $db;
     private bool $avisosListos = false;
     private bool $semana7Lista = false;
+    private ?bool $visitantesListos = null;
 
     public function __construct()
     {
@@ -123,12 +125,25 @@ class Agenda {
         return (bool) $stmt->fetchColumn();
     }
 
+    /** Identifica si ya se ha importado la migración de visitantes. */
+    public function visitantesHabilitados(): bool
+    {
+        return $this->visitantesListos ??= (new Visitante($this->db))->instalado();
+    }
+
     public function todos(string $buscar = '', string $estado = '', string $mes = ''): array
     {
+        $sumarVisitas = $this->visitantesHabilitados();
+        $extras = $sumarVisitas
+            ? '(SELECT COUNT(*) FROM asistencias_visitantes av WHERE av.id_evento = e.id_evento AND av.asistio = 1)'
+            : '0';
+        $extraRegistros = $sumarVisitas
+            ? '(SELECT COUNT(*) FROM asistencias_visitantes av WHERE av.id_evento = e.id_evento)'
+            : '0';
         $sql = "SELECT e.*, g.nombre AS grupo_nombre,
                    COALESCE(NULLIF(e.coordinador, ''), g.lider) AS coordinador_visible,
-                   (SELECT COUNT(*) FROM asistencias a WHERE a.id_evento = e.id_evento AND a.asistio = 1) AS presentes,
-                   (SELECT COUNT(*) FROM asistencias a WHERE a.id_evento = e.id_evento) AS registrados
+                   ((SELECT COUNT(*) FROM asistencias a WHERE a.id_evento = e.id_evento AND a.asistio = 1) + {$extras}) AS presentes,
+                   ((SELECT COUNT(*) FROM asistencias a WHERE a.id_evento = e.id_evento) + {$extraRegistros}) AS registrados
                 FROM eventos e
                 LEFT JOIN grupos_pequenos g ON g.id_grupo = e.id_grupo";
         $filtros = [];
@@ -157,6 +172,9 @@ class Agenda {
         $programados = (int) $this->db->query("SELECT COUNT(*) FROM eventos WHERE estado='Programado'")->fetchColumn();
         $realizados = (int) $this->db->query("SELECT COUNT(*) FROM eventos WHERE estado='Realizado'")->fetchColumn();
         $asistenciasMes = (int) $this->db->query("SELECT COUNT(*) FROM asistencias WHERE asistio=1 AND MONTH(registrada_en)=MONTH(CURRENT_DATE()) AND YEAR(registrada_en)=YEAR(CURRENT_DATE())")->fetchColumn();
+        if ($this->visitantesHabilitados()) {
+            $asistenciasMes += (int) $this->db->query("SELECT COUNT(*) FROM asistencias_visitantes WHERE asistio=1 AND MONTH(registrada_en)=MONTH(CURRENT_DATE()) AND YEAR(registrada_en)=YEAR(CURRENT_DATE())")->fetchColumn();
+        }
         $proximo = $this->db->query("SELECT nombre, fecha, hora_inicio FROM eventos WHERE estado='Programado' AND fecha >= CURRENT_DATE() ORDER BY fecha, hora_inicio LIMIT 1")->fetch(PDO::FETCH_ASSOC) ?: null;
         return [
             'programados' => $programados,
@@ -280,6 +298,7 @@ class Agenda {
         if (!$evento) return [];
 
         $sql = "SELECT m.id_miembro, m.nombres, m.apellidos, f.nombre_familia,
+                       TIMESTAMPDIFF(YEAR, m.fecha_nacimiento, CURDATE()) AS edad,
                        a.asistio, a.observacion, a.registrada_en
                 FROM miembros m
                 LEFT JOIN familias f ON f.id_familia = m.id_familia
@@ -310,14 +329,36 @@ class Agenda {
             FROM asistencias WHERE id_evento = ?");
         $st->execute([$idEvento]);
         $fila = $st->fetch(PDO::FETCH_ASSOC) ?: [];
+        $miembros = (int) ($fila['registrados'] ?? 0);
+        $miembrosPresentes = (int) ($fila['presentes'] ?? 0);
+        $miembrosAusentes = (int) ($fila['ausentes'] ?? 0);
+        $visitantes = 0;
+        $visitantesPresentes = 0;
+        $visitantesAusentes = 0;
+        if ($this->visitantesHabilitados()) {
+            $st = $this->db->prepare("SELECT COUNT(*) AS registrados,
+               SUM(CASE WHEN asistio=1 THEN 1 ELSE 0 END) AS presentes,
+               SUM(CASE WHEN asistio=0 THEN 1 ELSE 0 END) AS ausentes
+               FROM asistencias_visitantes WHERE id_evento = ?");
+            $st->execute([$idEvento]);
+            $v = $st->fetch(PDO::FETCH_ASSOC) ?: [];
+            $visitantes = (int) ($v['registrados'] ?? 0);
+            $visitantesPresentes = (int) ($v['presentes'] ?? 0);
+            $visitantesAusentes = (int) ($v['ausentes'] ?? 0);
+        }
         return [
-            'registrados' => (int) ($fila['registrados'] ?? 0),
-            'presentes' => (int) ($fila['presentes'] ?? 0),
-            'ausentes' => (int) ($fila['ausentes'] ?? 0),
+            'registrados' => $miembros + $visitantes,
+            'presentes' => $miembrosPresentes + $visitantesPresentes,
+            'ausentes' => $miembrosAusentes + $visitantesAusentes,
+            'miembros' => $miembros,
+            'visitantes' => $visitantes,
+            'miembros_presentes' => $miembrosPresentes,
+            'visitantes_presentes' => $visitantesPresentes,
         ];
     }
 
-    public function guardarAsistencia(int $idEvento, array $miembros, array $presentes, array $observaciones): void
+    public function guardarAsistencia(int $idEvento, array $miembros, array $presentes, array $observaciones,
+                                      array $visitantes = [], array $presentesVisitantes = [], array $observacionesVisitantes = []): void
     {
         $this->db->beginTransaction();
         try {
@@ -328,12 +369,26 @@ class Agenda {
             foreach ($miembros as $idMiembro) {
                 $asistio = isset($presentes[$idMiembro]) ? 1 : 0;
                 $observacion = trim((string) ($observaciones[$idMiembro] ?? '')) ?: null;
+                if ($observacion !== null && strlen($observacion) > 255) throw new DomainException('Observación demasiado extensa.');
                 $buscar->execute([$idEvento, $idMiembro]);
                 $idAsistencia = (int) ($buscar->fetchColumn() ?: 0);
                 if ($idAsistencia > 0) {
                     $actualizar->execute([$asistio, $observacion, $idAsistencia]);
                 } else {
                     $insertar->execute([$idMiembro, $idEvento, $asistio, $observacion]);
+                }
+            }
+            if ($visitantes) {
+                if (!$this->visitantesHabilitados()) throw new DomainException('La migración de visitantes está pendiente.');
+                $actualizarVisitante = $this->db->prepare('UPDATE asistencias_visitantes
+                    SET asistio = ?, observacion = ?, registrada_en = NOW()
+                    WHERE id_evento = ? AND id_visitante = ?');
+                foreach ($visitantes as $idVisitante) {
+                    if ($idVisitante <= 0) continue;
+                    $observacion = trim((string) ($observacionesVisitantes[$idVisitante] ?? '')) ?: null;
+                    if ($observacion !== null && strlen($observacion) > 255) throw new DomainException('Observación de visitante demasiado extensa.');
+                    $actualizarVisitante->execute([isset($presentesVisitantes[$idVisitante]) ? 1 : 0,
+                        $observacion, $idEvento, $idVisitante]);
                 }
             }
             $this->db->commit();
@@ -345,9 +400,18 @@ class Agenda {
 
     public function listaEvento(int $idEvento): array
     {
+        $participantes = $this->participantesEvento($idEvento);
+        foreach ($participantes as &$p) {
+            $p['tipo'] = 'Miembro';
+        }
+        unset($p);
+        $visitantes = (new Visitante($this->db))->inscritos($idEvento);
+        $participantes = array_merge($participantes, $visitantes);
+        usort($participantes, static fn($a, $b) => strcasecmp(
+            trim($a['nombres'] . ' ' . $a['apellidos']), trim($b['nombres'] . ' ' . $b['apellidos'])));
         return [
             'evento' => $this->uno($idEvento),
-            'participantes' => $this->participantesEvento($idEvento),
+            'participantes' => $participantes,
             'resumen' => $this->resumenAsistencia($idEvento),
         ];
     }

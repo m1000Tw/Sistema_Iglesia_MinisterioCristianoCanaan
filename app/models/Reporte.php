@@ -31,7 +31,7 @@ class Reporte
             WHERE e.fecha BETWEEN ? AND ? AND e.estado <> 'Cancelado'
             GROUP BY DATE_FORMAT(e.fecha,'%Y-%m') ORDER BY mes", [$desde,$hasta]);
 
-        $eventos = $this->consultar("SELECT e.fecha, e.nombre, e.tipo_evento, e.estado,
+        $eventos = $this->consultar("SELECT e.id_evento, e.fecha, e.nombre, e.tipo_evento, e.estado,
             COALESCE(SUM(CASE WHEN a.asistio=1 THEN 1 ELSE 0 END),0) AS presentes,
             COALESCE(SUM(CASE WHEN a.asistio=0 THEN 1 ELSE 0 END),0) AS ausentes
             FROM eventos e
@@ -40,6 +40,43 @@ class Reporte
             GROUP BY e.id_evento,e.fecha,e.nombre,e.tipo_evento,e.estado
             ORDER BY e.fecha DESC,e.id_evento DESC", [$desde,$hasta]);
 
+        // Combinar sin duplicar filas. NO realizar JOIN simultáneo a miembros y visitantes,
+        // porque multiplica las asistencias cuando ambos grupos tienen registros.
+        $visitantesPorMes = [];
+        $visitantesPorEvento = [];
+        try {
+            $visitas = $this->consultar("SELECT av.id_evento, DATE_FORMAT(e.fecha,'%Y-%m') AS mes,
+                SUM(CASE WHEN av.asistio=1 THEN 1 ELSE 0 END) AS presentes,
+                SUM(CASE WHEN av.asistio=0 THEN 1 ELSE 0 END) AS ausentes
+                FROM asistencias_visitantes av JOIN eventos e ON e.id_evento=av.id_evento
+                WHERE e.fecha BETWEEN ? AND ? AND e.estado <> 'Cancelado'
+                GROUP BY av.id_evento, DATE_FORMAT(e.fecha,'%Y-%m')", [$desde,$hasta]);
+            foreach ($visitas as $v) {
+                $id = (int) $v['id_evento'];
+                $mes = (string) $v['mes'];
+                $visitantesPorEvento[$id] = $v;
+                if (!isset($visitantesPorMes[$mes])) $visitantesPorMes[$mes] = ['presentes'=>0,'ausentes'=>0];
+                $visitantesPorMes[$mes]['presentes'] += (int) $v['presentes'];
+                $visitantesPorMes[$mes]['ausentes'] += (int) $v['ausentes'];
+            }
+        } catch (PDOException $e) {
+            // Una instalación sin la migración de Semana 9 conserva los reportes antiguos.
+            if (!in_array($e->getCode(), ['42S02', '1146'], true)) throw $e;
+        }
+        foreach ($mensual as &$fila) {
+            $v = $visitantesPorMes[(string) $fila['mes']] ?? ['presentes'=>0,'ausentes'=>0];
+            $fila['visitantes'] = (int) $v['presentes'];
+            $fila['presentes'] += (int) $v['presentes'];
+            $fila['ausentes'] += (int) $v['ausentes'];
+        }
+        unset($fila);
+        foreach ($eventos as &$fila) {
+            $v = $visitantesPorEvento[(int) $fila['id_evento']] ?? ['presentes'=>0,'ausentes'=>0];
+            $fila['visitantes'] = (int) $v['presentes'];
+            $fila['presentes'] += (int) $v['presentes'];
+            $fila['ausentes'] += (int) $v['ausentes'];
+        }
+        unset($fila);
         $porMes = [];
         foreach ($mensual as $fila) $porMes[$fila['mes']] = $fila;
         $meses = [];
@@ -47,14 +84,15 @@ class Reporte
         $fin = new DateTimeImmutable(substr($hasta,0,7).'-01');
         while ($actual <= $fin) {
             $clave = $actual->format('Y-m');
-            $meses[] = $porMes[$clave] ?? ['mes'=>$clave,'eventos'=>0,'presentes'=>0,'ausentes'=>0];
+            $meses[] = $porMes[$clave] ?? ['mes'=>$clave,'eventos'=>0,'presentes'=>0,'ausentes'=>0,'visitantes'=>0];
             $actual = $actual->modify('+1 month');
         }
-        $presentes = 0; $ausentes = 0;
+        $presentes = 0; $ausentes = 0; $visitantesPresentes = 0;
         foreach ($meses as &$m) {
             $m['eventos']=(int)$m['eventos']; $m['presentes']=(int)$m['presentes']; $m['ausentes']=(int)$m['ausentes'];
             $m['porcentaje']=ReporteMetricas::porcentaje($m['presentes'], $m['presentes']+$m['ausentes']);
             $presentes += $m['presentes']; $ausentes += $m['ausentes'];
+            $visitantesPresentes += (int) ($m['visitantes'] ?? 0);
         }
         unset($m);
         foreach ($eventos as &$r) {
@@ -63,6 +101,7 @@ class Reporte
         }
         unset($r);
         return ['meses'=>$meses,'eventos'=>$eventos,'presentes'=>$presentes,
+            'visitantes_presentes'=>$visitantesPresentes,
             'ausentes'=>$ausentes,'total_eventos'=>count($eventos),
             'porcentaje'=>ReporteMetricas::porcentaje($presentes,$presentes+$ausentes)];
     }

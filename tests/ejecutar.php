@@ -78,7 +78,8 @@ class PDODePrueba extends PDO
     {
         $this->consultas[]=$query;
         if (str_contains($query,'SELECT DATE_FORMAT(e.fecha')) $r=[['mes'=>'2026-08','eventos'=>1,'presentes'=>3,'ausentes'=>1]];
-        elseif (str_contains($query,'SELECT e.fecha,e.nombre') || str_contains($query,'SELECT e.fecha, e.nombre')) $r=[['fecha'=>'2026-08-12','nombre'=>'Culto','tipo_evento'=>'General','estado'=>'Realizado','presentes'=>3,'ausentes'=>1]];
+        elseif (str_contains($query,'SELECT e.id_evento, e.fecha, e.nombre') || str_contains($query,'SELECT e.fecha, e.nombre')) $r=[['id_evento'=>1,'fecha'=>'2026-08-12','nombre'=>'Culto','tipo_evento'=>'General','estado'=>'Realizado','presentes'=>3,'ausentes'=>1]];
+        elseif (str_contains($query,'FROM asistencias_visitantes av JOIN eventos e')) $r=[];
         elseif (str_contains($query,'SELECT e.codigo_interno')) $r=[['codigo_interno'=>'A1','nombre'=>'Bocina','categoria'=>'Audio','ubicacion'=>'Bodega','estado'=>'Disponible','total'=>10,'prestados'=>2,'mantenimiento'=>1,'disponibles'=>7]];
         elseif (str_contains($query,'SELECT COALESCE(NULLIF(TRIM(sexo)')) $r=[['grupo'=>'Femenino','cantidad'=>2]];
         elseif (str_contains($query,'SELECT CASE')) $r=[['grupo'=>'18-35','cantidad'=>2]];
@@ -110,8 +111,27 @@ $demo=$mod->demografia('2026-07-01','2026-09-30');
 igual(2,$demo['total'],'Obtiene miembros por segmentación');
 igual(1,$demo['nuevos'],'Cuenta las altas mensuales');
 igual(1,count($mod->salidas('2026-07-01','2026-09-30')),'Mantiene historial de préstamos');
-igual(8,count($simulado->consultas),'Cada consulta SQL enlazada en modelo');
+igual(9,count($simulado->consultas),'Incluye consulta separada de visitantes sin multiplicar asistencias');
 
+
+
+// Semana 9: prueba del cálculo conjunto sin producto cartesiano.
+$simuladoConVisitantes = new class extends PDODePrueba {
+    public function prepare(string $query, array $options=[]): PDOStatement|false
+    {
+        if (str_contains($query, 'FROM asistencias_visitantes av JOIN eventos e')) {
+            $this->consultas[] = $query;
+            return new PDOStatementDePrueba([['id_evento'=>1, 'mes'=>'2026-08', 'presentes'=>2, 'ausentes'=>1]]);
+        }
+        return parent::prepare($query, $options);
+    }
+};
+$reporteConVisitas = (new Reporte($simuladoConVisitantes))->asistencia('2026-07-01','2026-09-30');
+igual(5, $reporteConVisitas['presentes'], 'Suma 3 miembros y 2 visitantes sin duplicar filas');
+igual(2, $reporteConVisitas['visitantes_presentes'], 'Visitantes presentes se muestran separados');
+igual(2, (int)$reporteConVisitas['eventos'][0]['visitantes'], 'Detalle por evento indica visitantes');
+igual(2, (int)$reporteConVisitas['meses'][1]['visitantes'], 'Crecimiento mensual incluye visitantes');
+igual(71.4, round($reporteConVisitas['porcentaje'],1), 'Porcentaje considera ambas asistencias y ausencias');
 
 $desde='2026-07-01'; $hasta='2026-09-30';
 $asistencia=$asis; $inventario=$mod->inventario(); $demografia=$demo; $salidas=$mod->salidas($desde,$hasta);
@@ -122,6 +142,7 @@ verificar(str_contains($html,'Asistencia y crecimiento') && str_contains($html,'
 verificar(str_contains($html,'Demográficos') || str_contains($html,'Datos demográficos'),'Vista web presenta demografía');
 verificar(str_contains($html,'formato=xlsx') && str_contains($html,'formato=pdf'),'Enlaces de descarga están integrados');
 verificar(!str_contains($html,'style='),'Vista de reportes no contiene CSS embebido');
+verificar(str_contains($html,'Visitantes presentes'),'El reporte indica visitantes por separado');
 
 // Integración de solo lectura con MySQL REAL, si se pide expresamente por CLI.
 if (in_array('--mysql',$argv,true)) {

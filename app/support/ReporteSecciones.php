@@ -9,10 +9,10 @@ final class ReporteSecciones
         switch ($tipo) {
         case 'asistencia':
             return [
-                ['titulo'=>'Evolución mensual de asistencia','columnas'=>['Mes','Eventos','Presentes','Ausentes','Cumplimiento %'],
-                    'filas'=>array_map(static fn($r)=>[$r['mes'],$r['eventos'],$r['presentes'],$r['ausentes'],$r['porcentaje']],$datos['meses'])],
-                ['titulo'=>'Detalle por evento','columnas'=>['Fecha','Evento','Tipo','Estado','Presentes','Ausentes','Cumplimiento %'],
-                    'filas'=>array_map(static fn($r)=>[$r['fecha'],$r['nombre'],$r['tipo_evento'],$r['estado'],$r['presentes'],$r['ausentes'],$r['porcentaje']],$datos['eventos'])],
+                ['titulo'=>'Evolución mensual de asistencia','columnas'=>['Mes','Eventos','Presentes','Visitantes presentes','Ausentes','Cumplimiento %'],
+                    'filas'=>array_map(static fn($r)=>[$r['mes'],$r['eventos'],$r['presentes'],(int)($r['visitantes']??0),$r['ausentes'],$r['porcentaje']],$datos['meses'])],
+                ['titulo'=>'Detalle por evento','columnas'=>['Fecha','Evento','Tipo','Estado','Presentes','Visitantes presentes','Ausentes','Cumplimiento %'],
+                    'filas'=>array_map(static fn($r)=>[$r['fecha'],$r['nombre'],$r['tipo_evento'],$r['estado'],$r['presentes'],(int)($r['visitantes']??0),$r['ausentes'],$r['porcentaje']],$datos['eventos'])],
             ];
         case 'inventario':
             return [['titulo'=>'Estado actual del inventario','columnas'=>['Código','Artículo','Categoría','Ubicación','Estado','Total','Prestados','Mantenimiento','Disponibles'],

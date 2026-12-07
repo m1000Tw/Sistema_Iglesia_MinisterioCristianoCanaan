@@ -29,6 +29,7 @@ $mesAnterior=null;
  </div>
  <div class="reporte-kpis">
   <div class="reporte-kpi"><span>Asistencias presentes</span><strong><?= (int)$asistencia['presentes'] ?></strong></div>
+  <div class="reporte-kpi"><span>Visitantes presentes</span><strong><?= (int)($asistencia['visitantes_presentes'] ?? 0) ?></strong></div>
   <div class="reporte-kpi"><span>Ausencias registradas</span><strong><?= (int)$asistencia['ausentes'] ?></strong></div>
   <div class="reporte-kpi"><span>Eventos en el período</span><strong><?= (int)$asistencia['total_eventos'] ?></strong></div>
   <div class="reporte-kpi"><span>Tasa de asistencia</span><strong><?= e(number_format($asistencia['porcentaje'],1)) ?>%</strong></div>
@@ -47,9 +48,9 @@ $mesAnterior=null;
  </div>
  <p class="reporte-nota">La variación compara la cantidad de presentes contra el mes previo. Cuando el mes anterior tiene cero presentes, la variación porcentual no se calcula. Los eventos sin asistencia registrada no afectan la tasa.</p>
  <h3 class="reporte-subtitulo">Detalle por evento</h3>
- <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Evento</th><th>Tipo</th><th>Presentes</th><th>Ausentes</th><th>% asistencia</th></tr></thead><tbody>
- <?php foreach ($asistencia['eventos'] as $r): ?><tr><td><?= e($r['fecha']) ?></td><td><?= e($r['nombre']) ?></td><td><?= e($r['tipo_evento']) ?></td><td><?= (int)$r['presentes'] ?></td><td><?= (int)$r['ausentes'] ?></td><td><?= e(number_format($r['porcentaje'],1)) ?>%</td></tr><?php endforeach; ?>
- <?php if (!$asistencia['eventos']): ?><tr><td colspan="6" class="empty">No existen eventos en el período consultado.</td></tr><?php endif; ?>
+ <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Evento</th><th>Tipo</th><th>Presentes</th><th>Visitantes presentes</th><th>Ausentes</th><th>% asistencia</th></tr></thead><tbody>
+ <?php foreach ($asistencia['eventos'] as $r): ?><tr><td><?= e($r['fecha']) ?></td><td><?= e($r['nombre']) ?></td><td><?= e($r['tipo_evento']) ?></td><td><?= (int)$r['presentes'] ?></td><td><?= (int)($r['visitantes'] ?? 0) ?></td><td><?= (int)$r['ausentes'] ?></td><td><?= e(number_format($r['porcentaje'],1)) ?>%</td></tr><?php endforeach; ?>
+ <?php if (!$asistencia['eventos']): ?><tr><td colspan="7" class="empty">No existen eventos en el período consultado.</td></tr><?php endif; ?>
  </tbody></table></div>
 </section>
 

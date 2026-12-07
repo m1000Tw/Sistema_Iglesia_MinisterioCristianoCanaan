@@ -3,6 +3,26 @@
   </main>
 </div>
 <script>
+  // Navegación móvil accesible: menú lateral desplegable.
+  (function () {
+    const app = document.querySelector('.app');
+    const toggle = document.querySelector('[data-menu-toggle]');
+    const sidebar = document.querySelector('.sidebar');
+    if (!app || !toggle || !sidebar) return;
+    function cerrarMenu() {
+      app.classList.remove('menu-abierto');
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.setAttribute('aria-label', 'Abrir menú');
+    }
+    toggle.addEventListener('click', () => {
+      const abierto = app.classList.toggle('menu-abierto');
+      toggle.setAttribute('aria-expanded', String(abierto));
+      toggle.setAttribute('aria-label', abierto ? 'Cerrar menú' : 'Abrir menú');
+    });
+    sidebar.querySelectorAll('a.nav-link').forEach(enlace => enlace.addEventListener('click', cerrarMenu));
+    document.addEventListener('keydown', evento => { if (evento.key === 'Escape') cerrarMenu(); });
+    window.addEventListener('resize', () => { if (window.innerWidth > 760) cerrarMenu(); });
+  })();
   document.querySelectorAll('form[data-confirmar]').forEach(form => {
     form.addEventListener('submit', event => {
       if (!confirm(form.dataset.confirmar)) event.preventDefault();

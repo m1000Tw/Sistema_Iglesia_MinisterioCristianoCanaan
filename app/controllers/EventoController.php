@@ -2,13 +2,17 @@
 
 declare(strict_types=1);
 require_once __DIR__ . '/../models/Agenda.php';
+require_once __DIR__ . '/../models/Visitante.php';
+require_once __DIR__ . '/../support/EventoListaExportador.php';
 
 class EventoController {
     private Agenda $m;
+    private Visitante $v;
 
     public function __construct()
     {
         $this->m = new Agenda();
+        $this->v = new Visitante($this->m->db);
     }
 
     public function index(): void
@@ -208,6 +212,7 @@ class EventoController {
             redirigir('eventos');
         }
         $buscar = trim((string) ($_GET['buscar'] ?? ''));
+        $vistaAsistencia = ($_GET['vista'] ?? 'miembros') === 'visitantes' ? 'visitantes' : 'miembros';
         mostrarVista('eventos/asistencia', [
             'titulo' => 'Registro rápido de asistencia',
             'moduloActivo' => 'asistencia',
@@ -215,6 +220,11 @@ class EventoController {
             'participantes' => $this->m->participantesEvento($idEvento, $buscar),
             'resumenAsistencia' => $this->m->resumenAsistencia($idEvento),
             'buscar' => $buscar,
+            'vistaAsistencia' => $vistaAsistencia,
+            'visitantesActivos' => $this->v->inscritos($idEvento, $buscar),
+            'visitantesDisponibles' => $this->v->disponibles($idEvento),
+            'visitantesHabilitados' => $this->v->instalado(),
+            'visitantesEdadHabilitada' => $this->v->tieneEdad(),
         ]);
     }
 
@@ -231,14 +241,75 @@ class EventoController {
         $miembros = array_values(array_unique(array_map('intval', $_POST['miembros'] ?? [])));
         $presentes = is_array($_POST['asistio'] ?? null) ? $_POST['asistio'] : [];
         $observaciones = is_array($_POST['observacion'] ?? null) ? $_POST['observacion'] : [];
+        $visitantes = array_values(array_unique(array_filter(array_map('intval', is_array($_POST['visitantes'] ?? null) ? $_POST['visitantes'] : []))));
+        $presentesVisitantes = is_array($_POST['asistio_visitante'] ?? null) ? $_POST['asistio_visitante'] : [];
+        $observacionesVisitantes = is_array($_POST['observacion_visitante'] ?? null) ? $_POST['observacion_visitante'] : [];
         try {
-            $this->m->guardarAsistencia($idEvento, $miembros, $presentes, $observaciones);
+            $this->m->guardarAsistencia($idEvento, $miembros, $presentes, $observaciones,
+                $visitantes, $presentesVisitantes, $observacionesVisitantes);
             mensaje('ok', 'Asistencia guardada correctamente.');
         } catch (Throwable $e) {
             error_log($e->getMessage());
             mensaje('error', 'No se pudo guardar la asistencia.');
         }
-        redirigir('eventos', 'asistencia', ['id' => $idEvento]);
+        redirigir('eventos', 'asistencia', ['id' => $idEvento, 'vista' => ($_POST['vista'] ?? '') === 'visitantes' ? 'visitantes' : 'miembros']);
+    }
+
+
+    public function exportar(): void
+    {
+        $idEvento = (int) ($_GET['id'] ?? 0);
+        $formato = strtolower(trim((string) ($_GET['formato'] ?? 'pdf')));
+        if (!in_array($formato, ['pdf', 'xlsx'], true)) {
+            mensaje('error', 'Formato de exportación no válido.');
+            redirigir('eventos', 'lista', ['id' => $idEvento]);
+        }
+
+        $datos = $this->m->listaEvento($idEvento);
+        if (!$datos['evento']) {
+            mensaje('error', 'Evento no encontrado para exportar la lista.');
+            redirigir('eventos');
+        }
+
+        $contenido = EventoListaExportador::generar($datos['evento'], $datos['participantes'], $datos['resumen'], $formato);
+        $nombre = 'lista_asistencia_evento_' . (int) $datos['evento']['id_evento'] . '_' . date('Ymd_His') . '.' . $formato;
+        header('Content-Type: ' . ($formato === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'));
+        header('Content-Disposition: attachment; filename="' . $nombre . '"');
+        header('Content-Length: ' . strlen($contenido));
+        echo $contenido;
+    }
+
+    public function registrarVisitante(): void
+    {
+        Seguridad::gestionar();
+        validarCsrf();
+        $idEvento = filter_var($_POST['id_evento'] ?? 0, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]) ?: 0;
+        if (!$this->m->uno($idEvento)) {
+            mensaje('error', 'Evento no encontrado.');
+            redirigir('eventos', 'index', ['panel' => 'asistencia']);
+        }
+        $modo = (string) ($_POST['modo'] ?? 'multiple');
+        try {
+            if ($modo === 'multiple') {
+                $filas = $_POST['visitantes_nuevos'] ?? [];
+                if (!is_array($filas)) throw new DomainException('Lista de visitantes inválida.');
+                $cantidad = $this->v->inscribirVarios($idEvento, $filas);
+                mensaje('ok', $cantidad . ' visitante(s) agregados como presentes al evento. No se incorporaron al padrón de miembros.');
+            } elseif ($modo === 'existente') {
+                $idVisitante = filter_var($_POST['id_visitante'] ?? 0, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0;
+                if (!$idVisitante) throw new DomainException('Selecciona un visitante anterior.');
+                $this->v->inscribir($idEvento, ['id_visitante' => $idVisitante]);
+                mensaje('ok', 'Visitante recurrente registrado como presente, conservando su historial.');
+            } else {
+                throw new DomainException('Tipo de registro de visitante inválido.');
+            }
+        } catch (DomainException $e) {
+            mensaje('error', $e->getMessage());
+        } catch (Throwable $e) {
+            error_log('[Sistema Iglesia] Registro visitante: ' . $e->getMessage());
+            mensaje('error', 'No fue posible guardar los visitantes. Revisa la migración y los datos ingresados.');
+        }
+        redirigir('eventos', 'asistencia', ['id' => $idEvento, 'vista' => 'visitantes']);
     }
 
     public function lista(): void

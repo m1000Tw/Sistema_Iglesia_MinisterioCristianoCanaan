@@ -6,8 +6,8 @@ require_once __DIR__ . '/../app/support/Seguridad.php';
 $modulo=(string)($_GET['modulo']??'inicio');
 $esPost=($_SERVER['REQUEST_METHOD']==='POST');
 $accion=(string)($esPost?($_POST['accion']??($_GET['accion']??'')):($_GET['accion']??'index'));
-$permitidasGet=['index','nuevo','editar','login','instalar','comprobante','feed','asistencia','lista','nuevoGrupo','editarGrupo','exportar'];
-$permitidasPost=['guardar','eliminar','devolver','categoria','finalizar','crearadmin','entrar','salir','leer','guardarGrupo','guardarAsistencia'];
+$permitidasGet=['index','nuevo','editar','login','instalar','comprobante','feed','asistencia','lista','nuevoGrupo','editarGrupo','exportar','plantilla','listaMensual'];
+$permitidasPost=['guardar','eliminar','devolver','categoria','finalizar','crearadmin','entrar','salir','leer','guardarGrupo','guardarAsistencia','registrarVisitante'];
 if(!in_array($accion,$esPost?$permitidasPost:$permitidasGet,true)){http_response_code(404);exit('Acción desconocida.');}
 try {
  if($modulo==='auth') {
@@ -25,6 +25,7 @@ try {
   'inventario'=>['InventarioController','InventarioController.php'],
   'prestamos'=>['PrestamoController','PrestamoController.php'],
   'mantenimientos'=>['MantenimientoController','MantenimientoController.php'],
+  'crecimiento'=>['CrecimientoController','CrecimientoController.php'],
   'reportes'=>['ReporteController','ReporteController.php'],
   'eventos'=>['EventoController','EventoController.php'],
   'notificaciones'=>['NotificacionController','NotificacionController.php'],
@@ -32,13 +33,14 @@ try {
  ];
  if(!isset($clases[$modulo]))throw new RuntimeException('Módulo inválido');
  if($esPost) {
-  $accionesEscritura=['guardar','eliminar','devolver','categoria','finalizar','guardarGrupo','guardarAsistencia'];
+  $accionesEscritura=['guardar','eliminar','devolver','categoria','finalizar','guardarGrupo','guardarAsistencia','registrarVisitante'];
   if(in_array($accion,$accionesEscritura,true))Seguridad::gestionar();
  }elseif(in_array($accion,['nuevo','editar','nuevoGrupo','editarGrupo'],true) && $modulo!=='notificaciones'){Seguridad::gestionar();}
  if($modulo==='inicio'&&($accion!=='index'||$esPost))throw new RuntimeException('Acción inválida');
+ if($modulo==='crecimiento'&&!in_array($accion,['index','editar','comprobante','guardar','plantilla','listaMensual'],true))throw new RuntimeException('Acción inválida');
  if($modulo==='reportes'&&($esPost||!in_array($accion,['index','exportar'],true)))throw new RuntimeException('Acción inválida');
  if($modulo==='notificaciones'&&!in_array($accion,['index','feed','leer'],true))throw new RuntimeException('Acción inválida');
- if($modulo==='eventos'&&!in_array($accion,['index','nuevo','editar','guardar','asistencia','lista','nuevoGrupo','editarGrupo','guardarGrupo','guardarAsistencia'],true))throw new RuntimeException('Acción inválida');
+ if($modulo==='eventos'&&!in_array($accion,['index','nuevo','editar','guardar','asistencia','lista','exportar','nuevoGrupo','editarGrupo','guardarGrupo','guardarAsistencia','registrarVisitante'],true))throw new RuntimeException('Acción inválida');
  if($modulo==='prestamos'&&!in_array($accion,['index','nuevo','guardar','devolver','comprobante'],true))throw new RuntimeException('Acción inválida');
  if($modulo==='inventario'&&!in_array($accion,['index','nuevo','editar','guardar','eliminar','categoria'],true))throw new RuntimeException('Acción inválida');
  if($modulo==='mantenimientos'&&!in_array($accion,['index','nuevo','guardar','finalizar'],true))throw new RuntimeException('Acción inválida');
